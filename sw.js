@@ -1,4 +1,4 @@
-const V = 'clinic-v4', SHELL = ['./', 'index.html', 'app.js', 'supabase.js', 'fonts.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts/arabic-400.woff2','fonts/latin-400.woff2','fonts/arabic-500.woff2','fonts/latin-500.woff2','fonts/arabic-700.woff2','fonts/latin-700.woff2'];
+const V = 'clinic-v5', SHELL = ['./', 'index.html', 'app.js', 'supabase.js', 'fonts.css', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'fonts/arabic-400.woff2','fonts/latin-400.woff2','fonts/arabic-500.woff2','fonts/latin-500.woff2','fonts/arabic-700.woff2','fonts/latin-700.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('clinic-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 // opens from the phone's own copy at once; a new version replaces it when V changes

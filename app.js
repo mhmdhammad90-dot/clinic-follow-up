@@ -84,6 +84,7 @@
     const note = () => { const has = 'Notification' in window; $('nB').hidden = !has || Notification.permission !== 'default'; $('nT').textContent = !has ? (ios ? 'أضف التطبيق للشاشة الرئيسية وافتحه منها لتفعيل الإشعارات.' : 'هذا المتصفح لا يدعم الإشعارات.') : Notification.permission === 'granted' ? 'الإشعارات مفعّلة. تصلك عند فتح التطبيق، وللتذكير وهو مغلق استخدم التقويم من الجرس.' : Notification.permission === 'denied' ? 'الإشعارات مرفوضة. فعّلها من إعدادات الجوال.' : 'تظهر عند فتح التطبيق بعدد التنبيهات الجديدة فقط، بدون أسماء.'; };
     const back = async () => { try { const g = await navigator.serviceWorker.ready; if (can() && g.periodicSync && (await navigator.permissions.query({ name: 'periodic-background-sync' })).state === 'granted') await g.periodicSync.register('check', { minInterval: 864e5 }); } catch (e) {} };
     $('nB').onclick = async () => { await Notification.requestPermission(); note(); back(); fire(); }; note();
+    if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; let once = 0; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !once++ && !document.querySelector('dialog[open]')) location.reload(); }); }
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(back).catch(() => {});
   });
 })();

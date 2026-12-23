@@ -10,7 +10,7 @@
 
   // The key below is Supabase's public key: it opens nothing by itself. The database returns rows only to a signed-in account listed in clinic_members.
   const URL_ = 'https://gmzdlnapsgxidxotdazp.supabase.co', KEY_ = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdtemRsbmFwc2d4aWR4b3RkYXpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMTE5NjQsImV4cCI6MjEwOTg4Nzk2NH0.CSg-c-mKWB13NF5R_aqVmHt-WSvFoEQJiZ3evtn6M2I';
-  const sb = window.supabase.createClient(URL_, KEY_, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const sb = window.supabase.createClient(URL_, KEY_, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'clinic-auth' } });
   const docs = new Map(), subs = new Set(); let go, loaded = new Promise(r => go = r), user = null, live = null, busy = null;
   const fire = () => subs.forEach(f => f());
   const col = n => { const P = n + '/'; return { docs: [...docs].filter(([k]) => k.startsWith(P)).map(([k, v]) => ({ id: k.slice(P.length), data: () => v })) }; };
@@ -66,12 +66,13 @@
     // ---- sign-in
     const note1 = (m, bad) => { $('lgM').textContent = m; $('lgM').className = bad ? 'err' : 'small'; };
     const show = on => { $('login').hidden = !on; document.body.style.overflow = on ? 'hidden' : ''; };
+    try { $('lg-email').value = localStorage.getItem('clinic-email') || ''; } catch (e) {}
     const net = e => /fetch|network|load failed/i.test(e?.message || '') ? 'تعذّر الاتصال. تأكد من الإنترنت.' : null;
     const enter = async s => {
       if (user === s.user.id) return; user = s.user.id;
       const { data, error } = await sb.rpc('clinic_access');
       if (!error && !data) { user = null; await run('docs', x => x.clear()).catch(() => {}); await sb.auth.signOut({ scope: 'local' }); show(true); return note1('هذا الحساب غير مصرّح له بفتح الموقع.', true); }
-      show(false); $('who').textContent = s.user.email; try { localStorage.setItem('clinic-in', '1'); } catch (e) {}
+      show(false); $('who').textContent = s.user.email; try { localStorage.setItem('clinic-in', '1'); localStorage.setItem('clinic-email', s.user.email); } catch (e) {} navigator.storage?.persist?.();
       if (!docs.size) { for (const [k, v] of await all('docs').catch(() => new Map())) docs.set(k, v); if (docs.size) { go(); fire(); } }
       if (!await sync()) say('تعذّر تحديث البيانات. المعروض آخر نسخة محفوظة على هذا الجهاز.');
       live ||= sb.channel('clinic-live').on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records' }, () => { clearTimeout(live.t); live.t = setTimeout(sync, 500); }).subscribe();

@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>متابعة العيادات والتراخيص</title>
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer"><meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#060a2a" media="(prefers-color-scheme:dark)">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="العيادات">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<script src="app.js"></script>
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#060a2a);--ink:light-dark(#0a0a14,#eef1ff);--mute:light-dark(#50556b,#aab2d8);--line:light-dark(#d5d9e6,#2a3270);--panel:light-dark(#fff,#0e1445);--band:light-dark(#001280,#000b52);--blue:light-dark(#005eb8,#7db8f5);--teal:light-dark(#007f8a,#35c9d6);--red:light-dark(#d40e3e,#ff6b8b);--track:light-dark(#edf0f7,#182058)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden],.ro .ed,.ro dialog .main,.ro dialog .del{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;overflow-x:clip}
+.w{max-width:1180px;margin:auto;padding-inline:max(16px,4vw)}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,5vw,42px);line-height:1.25;font-weight:700}h2{font-size:21px;line-height:1.3}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:6px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer}
+button.main{background:#005eb8;border-color:#005eb8;color:#fff;font-weight:500}
+:focus-visible{outline:3px solid #00a5b3;outline-offset:2px}
+section{padding-block:24px 4px}.head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tag{display:inline-block;padding:1px 10px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap;border:1px solid transparent}
+.expired{background:#d40e3e;color:#fff}.urgent{background:#f6b80f;color:#000}.soon{background:#005eb8;color:#fff}.valid{background:#00a5b3;color:#000}.none{border:1px dashed var(--mute);color:var(--mute)}
+.small{font-size:14px;color:var(--mute)}.empty{padding:22px;border:1px dashed var(--line);border-radius:10px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{padding-top:env(safe-area-inset-top)}nav{padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}@media(min-width:760px){nav{padding-bottom:0!important}}
+</style>
+</head>
+<body>
+<style>
+body{padding-bottom:86px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .w{display:flex;align-items:center;gap:16px;min-height:68px}
+.top h1{font-size:20px}.top p{font-size:13px;color:var(--mute)}
+#bell{position:relative;margin-inline-start:auto;width:46px;height:46px;padding:0;border-radius:50%;display:grid;place-items:center;flex:none}
+#badge{position:absolute;top:-5px;inset-inline-start:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:99px;background:#d40e3e;color:#fff;font-size:13px;line-height:22px;text-align:center}
+svg.i{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--panel);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 6px 10px}
+nav a{display:grid;justify-items:center;gap:1px;padding:6px 2px;border-radius:14px;font-size:13px;font-weight:500;color:var(--mute);text-decoration:none}
+nav a[aria-current]{color:var(--blue);background:var(--track)}
+@media(min-width:760px){body{padding-bottom:0}nav{position:static;display:flex;gap:4px;border:0;padding:0;margin-inline-start:20px;background:none}nav a{display:flex;align-items:center;gap:7px;font-size:15px;padding:9px 13px}}
+</style>
+<header class="top"><div class="w"><div><h1>متابعة العيادات</h1><p id="today"></p></div>
+<nav aria-label="أقسام التطبيق"><a href="#overview"><svg class="i" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>الرئيسية</a><a href="#staff"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.500 2.600 3.500 5.500"/></svg>الطواقم</a><a href="#licenses"><svg class="i" viewBox="0 0 24 24"><path d="M6 3h8l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1zM14 3v5h5M9 14l2 2 4-4"/></svg>التراخيص</a><a href="#logistics"><svg class="i" viewBox="0 0 24 24"><path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/></svg>المتابعات</a></nav>
+<button id="bell" aria-label="الإشعارات"><svg class="i" viewBox="0 0 24 24"><path d="M6 10a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/></svg><b id="badge" hidden></b></button></div></header>
+<main class="w">
+<div class="hero" id="start" hidden><p>البيانات تُحفظ على هذا الجهاز فقط</p><strong>ابدأ باستيراد ملف البيانات</strong><p style="margin-block:8px 14px">نزّله من اللوحة، من زر «البيانات والنسخ الاحتياطي» أسفل الصفحة، ثم اختره هنا.</p><button id="startI" style="background:#fff;color:#001280;border:0;font-weight:700">اختيار الملف</button></div>
+<p id="state" class="empty" style="margin-top:20px" role="status">جارٍ تحميل البيانات…</p>
+
+<style>
+.hero{background:var(--band);color:#fff;border-radius:22px;padding:20px 20px 16px;margin-top:20px}
+.hero p{color:#d3dcff;font-size:15px}.hero strong{display:block;font-size:clamp(23px,5vw,31px);line-height:1.35;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.nums button{background:#ffffff14;border:0;color:#fff;padding:9px 4px;text-align:center;font-size:13px;line-height:1.4;border-radius:14px}
+.nums b{display:block;font-size:27px;line-height:1.2}
+.nums b::after{content:"";display:block;width:26px;height:4px;border-radius:4px;margin:5px auto 6px;background:currentColor}
+.nums [data-f=expired] b::after{background:#ff4d75}.nums [data-f=urgent] b::after{background:#f6b80f}.nums [data-f=soon] b::after{background:#6fb4f5}.nums [data-f=valid] b::after{background:#00c2d1}
+.al{list-style:none;margin:0;padding:0}
+.al li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}.al li:first-child{border-top:0}
+.al .ic{width:12px;height:12px;border-radius:50%;padding:0}.al .new{color:var(--red);font-size:13px;font-weight:700}
+</style>
+<section data-t="overview" style="padding-top:0"><div class="hero"><p id="heroS"></p><strong id="heroT">–</strong><div class="nums" id="nums">
+<button id="n1" data-f="expired"><b>–</b>منتهية</button><button id="n2" data-f="urgent"><b>–</b><span></span></button><button id="n3" data-f="soon"><b>–</b><span></span></button><button id="n4" data-f="valid"><b>–</b>سارية</button></div></div></section>
+<section data-t="overview"><div class="head" style="margin-bottom:4px"><h2>يحتاج انتباهك</h2><button id="more"></button></div><ul class="al" id="alerts"></ul></section>
+
+<style>
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.card{display:grid;gap:3px;text-align:start;padding:15px 16px;border-radius:18px;background:var(--panel);box-shadow:0 1px 2px #00128014,0 6px 18px #0012800d;line-height:1.5}
+.card:hover{border-color:var(--blue)}.card .r{display:flex;justify-content:space-between;align-items:center;gap:8px}.card .r b{font-size:18px}
+.card .big{font-size:21px;font-weight:700;margin-top:4px}.t-expired{color:var(--red)}.t-soon{color:var(--blue)}.t-valid{color:var(--teal)}.t-none{color:var(--mute)}
+.lv{height:6px;border-radius:6px;background:var(--track);overflow:hidden;margin-block:5px}.lv i{display:block;height:100%;border-radius:6px}
+</style>
+<section data-t="overview"><div class="head"><h2>العيادات</h2><button id="addC" class="ed">إضافة عيادة</button></div><div class="cards" id="cards"></div></section>
+
+<style>
+@media(max-width:759px){.wide{display:none}}
+.row{display:grid;grid-template-columns:150px minmax(0,1fr);gap:16px;align-items:center;border-top:1px solid var(--line);padding-block:10px}
+.row>button{text-align:start;border:0;padding:4px 0;background:none}
+.row>button b{font-size:21px;display:block;line-height:1.3}
+.track{position:relative;height:46px;background:var(--track);border-radius:6px}
+.track i{position:absolute;inset-block:0;width:1px;background:var(--line)}
+.now{position:absolute;inset-block:-4px;width:3px;background:var(--ink)}
+.dot{position:absolute;top:50%;width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:2px solid var(--panel);transform:translate(50%,-50%);font-size:13px;font-weight:700;line-height:1}
+.dot::after{content:"";position:absolute;inset:-7px}
+.track em{position:absolute;inset:0;display:grid;place-items:center;font-style:normal}
+.months{position:relative;height:24px;font-size:13px;color:var(--mute)}
+.months span{position:absolute;padding-inline-start:4px;white-space:nowrap}
+@media(max-width:640px){.row>button b{font-size:17px}.row{grid-template-columns:104px minmax(0,1fr);gap:10px}.months span:nth-child(even),.months span:nth-child(4n+3),.months span:last-child{display:none}}
+</style>
+<section data-t="overview" class="wide"><div class="head"><h2>مواعيد الانتهاء خلال سنة</h2></div>
+<p class="small" style="margin-bottom:8px">كل دائرة ترخيص عند تاريخ انتهائه، والخط الغامق هو اليوم. اضغط اسم العيادة لفتح بياناتها.</p>
+<div id="board"></div></section>
+<style>#map{border:1px solid var(--line);border-radius:18px;background:var(--track);overflow:hidden}#map svg{display:block;width:100%}#map text{fill:var(--ink);font-size:15px}#map a text{fill:var(--blue);text-decoration:underline}#map g[data-c]{cursor:pointer}</style>
+<section data-t="overview" class="ed"><div class="head"><h2>مواقع العيادات <span class="small"></span></h2></div>
+<p class="small" style="margin-bottom:8px">مخطط بالإحداثيات الفعلية، والشمال للأعلى. اضغط «الخريطة» لفتح الموقع في خرائط Google.</p><div id="map"></div><p id="nomap" class="small"></p></section>
+
+<style>
+.find{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;margin-bottom:12px}
+.find input,.find select,form input,form select,form textarea{min-height:44px;width:100%;padding:8px 12px;border:1px solid light-dark(#8088a5,#5a64a8);border-radius:8px;background:var(--panel)}
+table{width:100%;border-collapse:collapse}th{text-align:start;font-size:14px;color:var(--mute);font-weight:500}
+th,td{padding:9px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+@media(max-width:700px){.find{grid-template-columns:1fr 1fr}.find input{grid-column:1/-1}thead{display:none}table,tbody{display:block}
+tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n s""t s""r b""e b""g b";gap:1px 10px;border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:10px;background:var(--panel)}
+td{border:0;padding:0;font-size:15px}td:nth-child(1){grid-area:n;font-size:18px}td:nth-child(2){grid-area:t}td:nth-child(3){grid-area:r;color:var(--mute)}td:nth-child(4){grid-area:e;color:var(--mute)}td:nth-child(4)::before{content:"ينتهي "}td:nth-child(5){grid-area:s;text-align:end}td:nth-child(5) .small{display:block}td:nth-child(6){grid-area:g;color:var(--mute)}td:nth-child(7){grid-area:b;align-self:end;justify-self:end}}
+</style>
+<section data-t="licenses"><div class="head"><h2>سجل التراخيص</h2><div style="display:flex;flex-wrap:wrap;gap:8px"><button id="csv">تنزيل CSV</button><button id="addL" class="main ed">إضافة ترخيص</button></div></div>
+<div class="find"><input id="q" type="search" placeholder="بحث بالعيادة أو النوع أو الرقم" aria-label="بحث"><select id="fc" aria-label="العيادة"></select><select id="fs" aria-label="الحالة"><option value="">كل الحالات</option><option value="expired">منتهٍ</option><option value="urgent">عاجل</option><option value="soon">قريب</option><option value="valid">سارٍ</option><option value="none">بلا تاريخ</option></select></div>
+<div id="list"></div></section>
+
+<style>
+.cl{border-top:1px solid var(--line);padding-block:16px}.cl h3{margin:0 0 8px;font-size:21px;display:flex;gap:10px;align-items:center}
+.teams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:18px 28px}
+.teams h4{margin:0;font-size:16px;display:flex;justify-content:space-between;border-bottom:3px solid #005eb8;padding-bottom:4px}.teams .nutrition h4{border-color:#00a5b3}.teams .management{grid-column:1/-1}.teams .management h4{border-color:light-dark(#001280,#8fa0ff)}.sug{display:flex;flex-wrap:wrap;gap:6px;padding-block:8px}.sug button{padding:4px 12px;font-size:14px;border-style:dashed}.nms{display:block;font-weight:500}
+.role{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:6px 0;text-align:start;background:none}
+.role>span:last-child{flex:none}.teams .add{border:0;padding:6px 0;color:var(--blue);background:none}
+.sel{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.sel select{min-height:44px;padding:8px 12px;border:1px solid light-dark(#8088a5,#5a64a8);border-radius:8px;background:var(--panel);flex:1 1 140px}
+</style>
+<section data-t="staff"><div class="head"><h2>طواقم العيادات</h2><div class="sel" style="margin:0"><button id="csvT">تنزيل CSV</button><button id="addT" class="main ed">إضافة وظيفة</button></div></div>
+<p class="small" style="margin-bottom:10px">من مدير العيادة إلى طواقم الصحة والتغذية، والعدد هو الموجود من المطلوب. البيانات محفوظة على هذا الجهاز فقط.</p>
+<div class="sel"><select id="tc" aria-label="العيادة"></select><select id="tm" aria-label="الطاقم"><option value="">كل الطواقم</option><option value="management">إدارة العيادة</option><option value="health">طواقم الصحة</option><option value="nutrition">طواقم التغذية</option></select></div>
+<div id="staff-list"></div></section>
+
+<style>
+#ops-list{list-style:none;margin:0;padding:0}#ops-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+</style>
+<section data-t="logistics"><div class="head"><h2>المتابعات الإدارية واللوجستية</h2><div class="sel" style="margin:0"><button id="csvO">تنزيل CSV</button><button id="addO" class="main ed">إضافة متابعة</button></div></div>
+<div class="sel"><select id="oc" aria-label="العيادة"></select><select id="ok" aria-label="النوع"></select><select id="os" aria-label="الحالة"></select></div>
+<ul id="ops-list"></ul></section>
+</main>
+<footer class="w small" style="padding-block:26px 40px">أداة متابعة داخلية وليست سجلاً رسمياً. البيانات محفوظة على هذا الجهاز فقط ولا تُرسل إلى أي خادم.<br><button id="data" style="margin-block:10px">البيانات والنسخ الاحتياطي</button><br><bdi>Developed by Mohammed Hammad</bdi></footer>
+
+<style>
+dialog{width:min(620px,calc(100% - 24px));max-height:92dvh;overflow:auto;border:0;border-radius:20px;padding:22px;background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#000b5299}
+@media(max-width:640px){dialog,#dV{width:100%;max-width:100%;margin:auto 0 0;border-radius:22px 22px 0 0;max-height:90dvh;padding:20px 16px 26px}}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+form label{display:grid;gap:3px;font-size:14px;align-content:start}form label>*{font-size:16px}.full{grid-column:1/-1}
+.acts{display:flex;flex-wrap:wrap;gap:8px}.acts .del{margin-inline-start:auto;color:var(--red)}
+.err{color:var(--red);font-weight:500}
+@media(max-width:480px){form{grid-template-columns:1fr}}
+#toast{position:fixed;top:auto;inset-inline:16px;bottom:96px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:#000b52;color:#fff;border:1px solid #6f7cd0;border-radius:10px;padding:8px 16px;display:flex;gap:14px;align-items:center;z-index:9}
+#toast button{background:none;border-color:#fff;color:#fff}
+</style>
+<dialog id="dL" aria-labelledby="tL"><h2 id="tL">ترخيص</h2><form id="fL" novalidate>
+<label>العيادة<select id="l-clinic"></select></label>
+<label>نوع الترخيص<input id="l-type" list="types" maxlength="80" autocomplete="off"></label><datalist id="types"></datalist>
+<label>رقم الترخيص<input id="l-ref" maxlength="60" autocomplete="off"></label>
+<label>الجهة المُصدِرة<input id="l-issuer" maxlength="80" autocomplete="off"></label>
+<label>تاريخ الإصدار<input id="l-issue" type="date"></label>
+<label>تاريخ الانتهاء<input id="l-expiry" type="date"></label>
+<label>إجراء التجديد<select id="l-stage"></select></label>
+<label>موعد المتابعة القادم<input id="l-next" type="date"></label>
+<label class="full">ملاحظات (بدون أسماء)<textarea id="l-note" rows="2" maxlength="600"></textarea></label>
+<div class="full ed" id="scanbox"><div class="head" style="margin:0 0 6px"><b>صور الترخيص <span class="small"></span></b><label style="display:block"><input id="up" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" multiple aria-label="إضافة صور الترخيص" style="max-width:250px"></label></div><div id="scans" class="scans"></div></div>
+<div class="full small" id="hist"></div><p class="full err" id="eL" role="alert"></p>
+<div class="full acts"><button class="main" id="sL">حفظ</button><button type="button" data-x>إلغاء</button><button type="button" class="del" id="xL">حذف الترخيص</button></div></form></dialog>
+
+<dialog id="dC" aria-labelledby="tC"><h2 id="tC">عيادة</h2><form id="fC" novalidate>
+<label class="ed">اسم العيادة<input id="c-name" maxlength="60" autocomplete="off"></label>
+<label>رمز العيادة<input id="c-code" maxlength="10" dir="ltr" autocomplete="off"></label>
+<label>وضع العيادة<select id="c-status"></select></label>
+<label class="full">سبب الإغلاق أو ملاحظات (بدون أسماء)<textarea id="c-note" rows="2" maxlength="600"></textarea></label>
+<label class="ed">المنطقة<input id="c-area" maxlength="80" autocomplete="off"></label>
+<label class="ed">الإحداثيات<input id="c-coords" dir="ltr" maxlength="60" placeholder="31.0000, 34.0000" autocomplete="off"></label>
+<p class="full err" id="eC" role="alert"></p>
+<div class="full acts"><button class="main">حفظ</button><button type="button" data-x>إلغاء</button><button type="button" class="del" id="xC">حذف العيادة</button></div></form></dialog>
+
+<style>
+.scans{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}.scans div{display:grid;gap:4px;align-content:start}
+.scans a{display:grid;place-items:center;height:120px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--track);color:var(--ink)}.scans img{width:100%;height:100%;object-fit:cover}
+#dV{width:min(900px,calc(100% - 24px))}#pics{display:grid;gap:14px;margin-block:14px}#pics img{max-width:100%;height:auto;display:block;margin:auto}
+form :disabled{opacity:1;color:var(--ink)}
+</style>
+<dialog id="dV" aria-labelledby="tV"><h2 id="tV"></h2><p class="small">محفوظة على هذا الجهاز فقط.</p><div id="pics"></div><button type="button" data-x>إغلاق</button></dialog>
+<dialog id="dT" aria-labelledby="tT"><h2 id="tT">وظيفة</h2><form id="fT" novalidate>
+<label>العيادة<select id="t-clinic"></select></label>
+<label>الطاقم<select id="t-team"><option value="management">إدارة العيادة</option><option value="health">الصحة</option><option value="nutrition">التغذية</option></select></label>
+<label class="full">الوظيفة<input id="t-role" list="roles" maxlength="60" autocomplete="off"></label><datalist id="roles"></datalist>
+<label>العدد المطلوب<input id="t-need" type="number" min="0" max="200" inputmode="numeric"></label>
+<label>العدد الموجود<input id="t-have" type="number" min="0" max="200" inputmode="numeric"></label>
+<label class="full ed">الأسماء، اسم في كل سطر<textarea id="t-names" rows="3" maxlength="2000"></textarea></label>
+<label class="full">الدوام أو ملاحظات (بدون أسماء)<textarea id="t-note" rows="2" maxlength="400"></textarea></label>
+<p class="full err" id="eT" role="alert"></p>
+<div class="full acts"><button class="main">حفظ</button><button type="button" data-x>إلغاء</button><button type="button" class="del" id="xT">حذف الوظيفة</button></div></form></dialog>
+
+<dialog id="dO" aria-labelledby="tO"><h2 id="tO">متابعة</h2><form id="fO" novalidate>
+<label class="full">المطلوب متابعته<input id="o-title" maxlength="140" autocomplete="off"></label>
+<label>العيادة<select id="o-clinic"></select></label>
+<label>النوع<select id="o-cat"></select></label>
+<label>الأولوية<select id="o-prio"><option>عادي</option><option>عاجل</option></select></label>
+<label>الحالة<select id="o-state"></select></label>
+<label>الموعد<input id="o-due" type="date"></label>
+<label>القسم المسؤول<input id="o-unit" maxlength="60" autocomplete="off"></label>
+<label class="full">ملاحظات (بدون أسماء)<textarea id="o-note" rows="2" maxlength="600"></textarea></label>
+<div class="full small" id="histO"></div><p class="full err" id="eO" role="alert"></p>
+<div class="full acts"><button class="main">حفظ</button><button type="button" data-x>إلغاء</button><button type="button" class="del" id="xO">حذف المتابعة</button></div></form></dialog>
+
+<dialog id="dS" aria-labelledby="tS"><h2 id="tS">مهلة التنبيه</h2><form id="fS" novalidate>
+<label>عاجل: قبل الانتهاء بكم يوم<input id="s-urgent" type="number" min="1" max="365" inputmode="numeric"></label>
+<label>قريب: قبل الانتهاء بكم يوم<input id="s-soon" type="number" min="2" max="365" inputmode="numeric"></label>
+<p class="full err" id="eS" role="alert"></p>
+<div class="full acts"><button class="main">حفظ</button><button type="button" data-x>إلغاء</button></div></form></dialog>
+<style>.sec{border-top:1px solid var(--line);padding-block:12px}.sec h3{margin:0 0 4px;font-size:16px}.ln{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-block:5px}.ln button{flex:none}</style>
+<dialog id="dN" aria-labelledby="tN"><div class="head" style="margin-bottom:6px"><h2 id="tN">الإشعارات</h2><button type="button" data-x>إغلاق</button></div><ul class="al" id="all"></ul>
+<div class="sec"><h3>تنبيه على جوالك والتطبيق مغلق</h3><p class="small" style="margin-bottom:10px">نزّل المواعيد وأضفها لتقويم جوالك، فيذكّرك بها الساعة 9 صباحاً. كل مستخدم يضيفها على جواله.</p><div class="acts"><button id="ics" class="main" style="display:block!important">إضافة التذكيرات للتقويم</button><button id="set" class="ed">مهلة التنبيه</button></div></div></dialog>
+<dialog id="dD" aria-labelledby="tD"><div class="head" style="margin-bottom:6px"><h2 id="tD">البيانات والنسخ الاحتياطي</h2><button type="button" data-x>إغلاق</button></div>
+<div class="sec" id="sure" hidden><h3>استبدال البيانات الحالية؟</h3><p class="small" style="margin-bottom:10px">الاستيراد يستبدل كل البيانات على هذا الجهاز، ما عدا صور التراخيص. نزّل نسخة أولاً إذا عدّلت شيئاً هنا.</p><button id="sureB" style="color:var(--red)">نعم، استبدل البيانات</button></div>
+<div class="sec"><h3>استيراد البيانات</h3><p class="small" style="margin-bottom:10px">الأجهزة لا تتزامن مع بعضها. لنقل التحديثات، صدّر ملفاً من جهاز واستورده في الآخر.</p><button id="impB">اختيار ملف JSON</button><input id="imp" type="file" accept=".json,application/json" hidden></div>
+<div class="sec"><h3>الإشعارات</h3><p class="small" id="nT" style="margin-bottom:10px"></p><button id="nB" hidden>تفعيل الإشعارات</button></div>
+<div class="sec" id="inst"><h3>تثبيت التطبيق</h3><p class="small" id="instT" style="margin-bottom:10px">من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</p><button id="instB" hidden>تثبيت</button></div>
+<div class="sec"><h3>تنزيل نسخة من البيانات</h3><p class="small" style="margin-bottom:10px">نسخة احتياطية تستوردها هنا أو على جهاز آخر. صور التراخيص لا تدخل في الملف. النسخة الكاملة فيها أسماء العيادات والطواقم والمواقع، فاحفظها لنفسك.</p><div class="acts"><button id="xFull" class="ed">نسخة كاملة</button><button id="xCodes">نسخة بالرموز فقط</button></div></div></dialog>
+<dialog id="dK" aria-labelledby="tK"><div class="head" style="margin-bottom:8px"><h2 id="tK"></h2><button type="button" data-x>إغلاق</button></div><div id="kb"></div></dialog>
+<div id="toast" role="status" popover="manual" hidden><span></span><button id="undo">تراجع</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const STAGES=['لا إجراء حالياً','تجهيز الأوراق','قُدّم الطلب','بانتظار الرد','اكتمل التجديد'];
+const CST=['لم يُحدَّد','مفتوحة','مغلقة'];
+const CCL={'مفتوحة':'valid','مغلقة':'expired'};
+const OLD={'تعمل':'مفتوحة','تعمل جزئياً':'مفتوحة','متوقفة':'مغلقة'};
+const TEAM={management:'إدارة العيادة',health:'طواقم الصحة',nutrition:'طواقم التغذية'};
+const SUG={management:['مدير/ة العيادة','المدير الفني','مساعد/ة إداري'],health:['طبيب عام','ممرض/ة','قابلة','صيدلي/ة','دعم نفسي','إدخال بيانات','استقبال','نظافة'],nutrition:['أخصائي/ة تغذية','مروّج/ة تغذية','قياسات MUAC','مرشدة رضاعة','إدخال بيانات']};
+const ROLES=['مدير/ة العيادة','المدير الفني','طبيب عام','ممرض/ة','قابلة','صيدلي/ة','فني مختبر','إدخال بيانات','استقبال','نظافة','أخصائي/ة تغذية','مثقف/ة تغذية','مرشدة رضاعة','قياسات MUAC','مروّج/ة صحة مجتمعية'];
+const CATS=['أدوية ومستهلكات','مكملات غذائية','أثاث ومعدات','صيانة','كهرباء ووقود','مياه ونظافة','نفايات طبية','إنترنت واتصالات','مطبوعات وسجلات','نقل وتوصيل','إيجار وعقود','ملاحظات تفتيش','أخرى'];
+const OST=['قيد الانتظار','قيد التنفيذ','يحتاج تحققاً','مكتمل'];
+const LBL={expired:'منتهٍ',urgent:'عاجل',soon:'قريب',valid:'سارٍ',none:'بلا تاريخ'};
+const RANK={expired:0,urgent:1,soon:2,none:3,valid:4};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const now0=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const left=s=>{const d=parse(s);return d?Math.round((d-now0())/864e5):null};
+const show=s=>s?`<bdi dir="ltr">${E(s.split('-').reverse().join('/'))}</bdi>`:'—';
+const days=n=>{n=Math.abs(n);const r=n%100;return n===1?'يوم واحد':n===2?'يومين':n+(r>=3&&r<=10?' أيام':r>=11?' يوماً':' يوم')};
+const when=n=>n<0?'انتهى منذ '+days(n):n===0?'ينتهي اليوم':'باقي '+days(n);
+let db=null,dl=null,clinics=[],lics=[],staff=[],ops=[],scans=[],places=[],people=[],can=false,assets=null,cfg={urgent:30,soon:90},got={},editing=null,undoFn=null,tt=0,pend=null;
+const level=l=>{const n=left(l.expiry);return n===null?'none':n<0?'expired':n<=cfg.urgent?'urgent':n<=cfg.soon?'soon':'valid'};
+const nm=c=>places.find(p=>p.id===c.id)?.name||c.code;
+const find=id=>clinics.find(c=>c.id===id);
+const code=id=>id===''?'عام':find(id)?nm(find(id)):'؟';
+const codeOnly=id=>id===''?'عام':find(id)?.code||'؟';
+
+function toast(m,u,label){const t=$('toast');t.firstElementChild.textContent=m;undoFn=u||null;$('undo').hidden=!u;$('undo').textContent=label||'تراجع';t.hidden=false;try{if(t.matches(':popover-open'))t.hidePopover();t.showPopover()}catch(e){}clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,u?9000:4500)}
+async function save(fn,ok,u){if(!db){toast('الحفظ غير متاح الآن. أعد فتح الصفحة.');return false}
+  try{await fn();if(ok)toast(ok,u);return true}catch(e){toast('لم يُحفظ التغيير. تأكد من الاتصال ومن صلاحية التعديل، ثم أعد المحاولة.');return false}}
+
+function alertsList(){const a=[];
+  for(const l of lics){const v=level(l),n=left(l.expiry),f=left(l.next);
+    const t=E(code(l.clinic))+' · '+E(l.type);
+    if(v==='expired'||v==='urgent'||v==='soon')a.push({k:RANK[v]*1e4+n,v,tag:LBL[v],t,s:when(n)+' ('+show(l.expiry)+')، '+E(l.stage||STAGES[0]),id:l.id});
+    else if(v==='none')a.push({k:35e3,v,tag:'ناقص',t,s:'تاريخ الانتهاء غير مسجّل',id:l.id});
+    if(f!==null&&f<=0&&l.stage!==STAGES[4])a.push({k:15e3+f,v:'soon',tag:'متابعة',t,s:f===0?'موعد المتابعة اليوم':'فات موعد المتابعة منذ '+days(f),id:l.id})}
+  for(const c of clinics){if(c.status===CST[2]){a.push({k:5e3,v:'expired',tag:'مغلقة',t:E(nm(c))+' · العيادة مغلقة',s:E(c.note)||'لم يُسجَّل سبب الإغلاق',c:c.id});continue}
+    for(const m in TEAM){const S=staff.filter(x=>x.clinic===c.id&&x.team===m&&x.need>x.have);if(S.length)a.push({k:2e4,v:'soon',tag:'نقص طاقم',t:E(nm(c))+' · '+TEAM[m],s:S.map(x=>E(x.role)+' ('+(x.need-x.have)+')').join('، '),b:`data-go="${E(c.id)}"`})}}
+  for(const o of ops){if(o.state===OST[3])continue;const n=left(o.due),late=n!==null&&n<0;
+    if(late||n===0||o.prio==='عاجل')a.push({k:late?9e3+n:14e3,v:late?'expired':'urgent',tag:late?'متأخر':n===0?'اليوم':'عاجل',t:E(code(o.clinic))+' · '+E(o.title),s:E(o.cat)+'، '+E(o.state)+(late?'، فات الموعد منذ '+days(n):''),b:`data-o="${E(o.id)}"`})}
+  const bare=clinics.filter(c=>!lics.some(l=>l.clinic===c.id));
+  if(bare.length)a.push({k:36e3,v:'none',tag:'ناقص',t:'عيادات بلا تراخيص مسجّلة',s:bare.map(c=>E(nm(c))).join('، '),b:`data-k="${E(bare[0].id)}"`,u:'bare'+bare.map(c=>c.id)});
+  a.forEach(x=>x.u=(x.u||x.id||x.c||x.b)+'|'+x.v+'|'+x.tag);
+  return a.sort((x,y)=>x.k-y.k)}
+// what this person has already seen, kept on their own device
+let seen=null,known=null,settle=0;
+try{seen=new Set(JSON.parse(localStorage.getItem('clinic-seen')||'[]'))}catch(e){seen=new Set()}
+const li=(x,n)=>`<li><span class="tag ic ${x.v}"></span><div>${n?'<span class="new">جديد</span> ':''}<b>${x.t}</b><div class="small">${x.tag==='ناقص'||x.tag==='مغلقة'?'':x.tag+'، '}${x.s}</div></div><button ${x.b?x.b:x.c?`data-k="${E(x.c)}"`:`data-l="${E(x.id)}"`}>فتح</button></li>`;
+const cntW=n=>n===1?'إشعار جديد':n===2?'إشعاران جديدان':n<=10?n+' إشعارات جديدة':n+' إشعاراً جديداً';
+function notify(a){const fresh=a.filter(x=>!seen.has(x.u));$('badge').hidden=!fresh.length;$('badge').textContent=fresh.length;$('bell').setAttribute('aria-label','الإشعارات، '+(fresh.length?cntW(fresh.length):'لا جديد'));
+  window.appAlerts?.(a.map(x=>({u:x.u,fresh:!seen.has(x.u)})));
+  if($('dN').open)return;
+  if(known){const add=fresh.filter(x=>!known.has(x.u));add.forEach(x=>known.add(x.u));if(add.length){const d=document.createElement('i');d.innerHTML=add[0].t;toast(add.length===1?'إشعار جديد: '+d.textContent:cntW(add.length),bell,'عرض')}}
+  else{clearTimeout(settle);settle=setTimeout(()=>{const f=alertsList().filter(x=>!seen.has(x.u));known=new Set(f.map(x=>x.u));if(f.length&&!document.querySelector('dialog[open]'))toast('لديك '+cntW(f.length),bell,'عرض')},1500)}}
+function bell(){const a=alertsList();$('all').innerHTML=a.map(x=>li(x,!seen.has(x.u))).join('')||'<li style="display:block">لا توجد إشعارات.</li>';
+  seen=new Set(a.map(x=>x.u));known=new Set(seen);try{localStorage.setItem('clinic-seen',JSON.stringify([...seen]))}catch(e){}
+  $('toast').hidden=true;if(!$('dN').open)$('dN').showModal();$('badge').hidden=true;window.appAlerts?.([])}
+const first=id=>lics.filter(l=>l.clinic===id&&parse(l.expiry)).sort((x,y)=>x.expiry<y.expiry?-1:1)[0];
+const crewSum=id=>{const S=staff.filter(x=>x.clinic===id);return S.length?S.reduce((n,x)=>n+x.have,0)+' من '+S.reduce((n,x)=>n+x.need,0):'غير مسجّل'};
+const openOps=id=>ops.filter(o=>o.clinic===id&&o.state!==OST[3]);
+function cards(){$('cards').innerHTML=clinics.map(c=>{const l=first(c.id),v=l?level(l):'none',n=l?left(l.expiry):0,a=l&&parse(l.issue),tot=a?Math.max(1,Math.round((parse(l.expiry)-a)/864e5)):180;
+  return `<button class="card" data-k="${E(c.id)}"><span class="r"><b>${E(nm(c))}</b><span class="tag ${CCL[c.status]||'none'}">${E(c.status||CST[0])}</span></span><span class="small" style="margin-top:4px">الترخيص</span><span class="big t-${v}" style="margin-top:0">${l?when(n):'غير مسجّل'}</span><span class="lv"><i class="${v}" style="width:${l?(n<0?100:Math.max(4,Math.min(100,n/tot*100))):0}%;border:0"></i></span><span class="small">الطاقم ${crewSum(c.id)}، متابعات مفتوحة ${openOps(c.id).length}</span></button>`}).join('')||'<p class="empty">لا توجد عيادات بعد. ابدأ بإضافة عيادة.</p>'}
+function sheet(id){const c=find(id);if(!c)return;const p=places.find(x=>x.id===id);$('tK').textContent=nm(c);
+  $('kb').innerHTML=`<div class="ln"><span><span class="tag ${CCL[c.status]||'none'}">${E(c.status||CST[0])}</span> <span class="small">${E(c.note)}</span></span><button class="ed" data-c="${E(id)}">تعديل</button></div>
+  <div class="sec"><h3>التراخيص</h3>${lics.filter(l=>l.clinic===id).map(l=>`<div class="ln"><span>${E(l.type)} <bdi class="small">${E(l.ref)}</bdi><span class="small" style="display:block">${l.expiry?when(left(l.expiry))+'، '+show(l.expiry):'بلا تاريخ انتهاء'}</span></span><span class="acts" style="flex-wrap:nowrap">${can&&scans.some(x=>x.license===l.id)?`<button data-v="${E(l.id)}">الصورة</button>`:''}<button data-l="${E(l.id)}">${can?'تعديل':'عرض'}</button></span></div>`).join('')||'<p class="small">لا يوجد ترخيص مسجّل.</p>'}<button class="ed" data-new="${E(id)}">إضافة ترخيص</button></div>
+  <div class="sec"><h3>الطاقم</h3>${Object.keys(TEAM).map(k=>{const S=staff.filter(x=>x.clinic===id&&x.team===k);return S.length?`<p class="small">${TEAM[k]}</p>`+S.map(x=>`<div class="ln"><span>${E(x.role)}${names(x.id).length?': '+names(x.id).map(E).join('، '):''}</span><span class="small">${x.have} من ${x.need}</span></div>`).join(''):''}).join('')||'<p class="small">لم يُسجَّل الطاقم بعد.</p>'}<button data-go="${E(id)}">فتح الطاقم</button></div>
+  <div class="sec"><h3>المتابعات المفتوحة</h3>${openOps(id).map(o=>`<div class="ln"><span>${E(o.title)}<span class="small" style="display:block">${E(o.cat)}، ${E(o.state)}${o.due?'، '+show(o.due):''}</span></span><button data-o="${E(o.id)}">فتح</button></div>`).join('')||'<p class="small">لا توجد متابعات مفتوحة.</p>'}<button class="ed" data-no="${E(id)}">إضافة متابعة</button></div>
+  ${p?.lat!=null?`<div class="sec"><h3>الموقع</h3><div class="ln"><span>${E(p.area)}</span><a style="color:var(--blue)" href="https://www.google.com/maps/search/?api=1&amp;query=${+p.lat},${+p.lon}" target="_blank" rel="noopener">فتح الخريطة</a></div></div>`:''}`;
+  $('dK').showModal()}
+
+const ready=()=>got.c&&got.l&&got.t&&got.o;
+function draw(){
+  $('today').textContent=new Intl.DateTimeFormat('ar-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+  if(!ready())return;$('state').hidden=true;
+  const cnt={expired:0,urgent:0,soon:0,valid:0,none:0};lics.forEach(l=>cnt[level(l)]++);
+  document.querySelectorAll('#nums button').forEach(b=>b.firstElementChild.textContent=cnt[b.dataset.f]);
+  $('n2').lastElementChild.textContent='خلال '+days(cfg.urgent);$('n3').lastElementChild.textContent='خلال '+days(cfg.soon);
+  const a=alertsList();
+  $('alerts').innerHTML=a.slice(0,3).map(x=>li(x)).join('')||'<li style="display:block">لا توجد تنبيهات اليوم.</li>';
+  $('more').hidden=a.length<4;$('more').textContent='عرض الكل ('+a.length+')';
+  const nx=lics.filter(l=>left(l.expiry)!==null&&left(l.expiry)>=0).sort((x,y)=>x.expiry<y.expiry?-1:1)[0];
+  $('heroS').textContent=nx?'أقرب ترخيص ينتهي':'التراخيص';$('heroT').textContent=nx?code(nx.clinic)+'، '+when(left(nx.expiry)):lics.length?'لا توجد تراخيص سارية':'أضف أول ترخيص';
+  notify(a);cards();
+  // board: one month back, twelve ahead
+  const t=now0(),s=new Date(t.getFullYear(),t.getMonth()-1,1),e=new Date(t.getFullYear(),t.getMonth()+12,1),P=d=>(d-s)/(e-s)*100;
+  const ms=[...Array(13)].map((_,i)=>new Date(s.getFullYear(),s.getMonth()+i,1));
+  const grid=ms.slice(1).map(m=>`<i style="inset-inline-start:${P(m)}%"></i>`).join('')+`<span class="now" style="inset-inline-start:${P(t)}%"></span>`;
+  $('board').innerHTML=clinics.length?`<div class="row" style="border:0;padding:0"><span></span><div class="months">${ms.map(m=>`<span style="inset-inline-start:${P(m)}%"><bdi dir="ltr">${m.getMonth()+1}/${String(m.getFullYear()).slice(2)}</bdi></span>`).join('')}</div></div>`+clinics.map(c=>{
+    const L=lics.filter(l=>l.clinic===c.id),D=L.filter(l=>parse(l.expiry)).sort((x,y)=>x.expiry<y.expiry?-1:1);const gap=innerWidth>640?4.6:Math.min(14,3200/Math.max(180,innerWidth-146)),X=D.map(l=>Math.max(3,Math.min(97,P(parse(l.expiry)))));X.forEach((x,i)=>{if(i&&x-X[i-1]<gap)X[i]=X[i-1]+gap});for(let i=X.length-1,m=97;i>=0;i--,m-=gap)X[i]=Math.min(X[i],m);
+    return `<div class="row"><button data-c="${E(c.id)}"><b><bdi>${E(nm(c))}</bdi></b><span class="tag ${CCL[c.status]||'none'}">${E(c.status||CST[0])}</span> <span class="small ed" style="color:var(--blue)">تعديل</span></button><div class="track">${grid}${D.map((l,i)=>{const p=X[i];const tx=E(l.type)+'، '+when(left(l.expiry));return `<button class="dot ${level(l)}" style="inset-inline-start:${p}%" data-l="${E(l.id)}" title="${tx}" aria-label="${tx}">${i+1}</button>`}).join('')}${L.length?'':`<em><button class="ed" data-new="${E(c.id)}">إضافة ترخيص</button></em>`}</div></div>`}).join(''):'<p class="empty">لا توجد عيادات بعد. ابدأ بإضافة رمز عيادة.</p>';
+  const opts=clinics.map(c=>`<option value="${E(c.id)}">${E(nm(c))}</option>`).join(''),keep=$('fc').value;
+  $('fc').innerHTML='<option value="">كل العيادات</option>'+opts;$('fc').value=clinics.some(c=>c.id===keep)?keep:'';
+  if(!$('dL').open)$('l-clinic').innerHTML=opts;
+  $('types').innerHTML=[...new Set(['ترخيص العيادة','ترخيص الصيدلية','ترخيص المختبر',...lics.map(l=>l.type)])].map(x=>`<option value="${E(x)}">`).join('');
+  for(const i of ['tc','oc']){const k=$(i).options.length?$(i).value:'*';$(i).innerHTML='<option value="*">كل العيادات</option>'+(i==='oc'?'<option value="">عام</option>':'')+opts;$(i).value=[...$(i).options].some(x=>x.value===k)?k:'*'}
+  $('roles').innerHTML=[...new Set([...ROLES,...staff.map(x=>x.role)])].map(x=>`<option value="${E(x)}">`).join('');
+  table();crew();opsList();map();
+  if(pend){const p=pend;pend=null;openD(p.k,p.id,p.v)}
+}
+function table(){const q=$('q').value.trim().toLowerCase(),c=$('fc').value,s=$('fs').value;
+  const R=lics.filter(l=>(!c||l.clinic===c)&&(!s||level(l)===s)&&(!q||[code(l.clinic),codeOnly(l.clinic),l.type,l.ref,l.issuer,l.note].join(' ').toLowerCase().includes(q))).sort((a,b)=>(a.expiry||'9999')<(b.expiry||'9999')?-1:1);
+  $('list').innerHTML=R.length?`<table><thead><tr><th>العيادة</th><th>النوع</th><th>الرقم</th><th>الانتهاء</th><th>الحالة</th><th>إجراء التجديد</th><th></th></tr></thead><tbody>${R.map(l=>{const v=level(l),n=left(l.expiry);return `<tr><td data-l="العيادة"><b><bdi>${E(code(l.clinic))}</bdi></b></td><td data-l="النوع"><span>${E(l.type)}${can&&scans.some(x=>x.license===l.id)?` <button data-v="${E(l.id)}" style="min-height:44px;padding:2px 10px;font-size:14px;color:var(--blue)">الصورة</button>`:''}</span></td><td data-l="الرقم"><bdi>${E(l.ref)||'—'}</bdi></td><td data-l="الانتهاء"><span>${show(l.expiry)}</span></td><td data-l="الحالة"><span><span class="tag ${v}">${LBL[v]}</span> <span class="small">${n===null?'':when(n)}</span></span></td><td data-l="إجراء التجديد"><span>${E(l.stage||STAGES[0])}</span></td><td data-l=""><button data-l="${E(l.id)}">${can?'تعديل':'عرض'}</button></td></tr>`}).join('')}</tbody></table>`
+   :`<p class="empty">${lics.length?'لا توجد نتائج مطابقة.':'لم يُسجَّل أي ترخيص بعد. أضف أول ترخيص بتاريخ انتهائه، وتظهر تنبيهاته تلقائياً.'}</p>`}
+
+const names=id=>people.find(x=>x.id===id)?.names||[];
+function crew(){const c=$('tc').value,m=$('tm').value;
+  $('staff-list').innerHTML=clinics.filter(x=>c==='*'||x.id===c).map(x=>`<div class="cl"><h3><bdi>${E(nm(x))}</bdi><span class="tag ${CCL[x.status]||'none'}">${E(x.status||CST[0])}</span></h3><div class="teams">${Object.keys(TEAM).filter(k=>!m||k===m).map(k=>{
+    const S=staff.filter(s=>s.clinic===x.id&&s.team===k),sum=f=>S.reduce((n,s)=>n+s[f],0);
+    return `<div class="${k}"><h4><span>${TEAM[k]}</span><span>${S.length?sum('have')+' من '+sum('need'):'غير مسجّل'}</span></h4>${S.map(s=>`<button class="role" data-s="${E(s.id)}"><span>${E(s.role)}${names(s.id).length?`<span class="nms">${names(s.id).map(E).join('، ')}</span>`:''}${s.note?`<span class="small" style="display:block">${E(s.note)}</span>`:''}</span><span>${s.need>s.have?`<span class="tag urgent">نقص ${s.need-s.have}</span> `:''}${s.have} من ${s.need}</span></button>`).join('')}${S.length?`<button class="add ed" data-ns="${E(x.id)}" data-team="${k}">إضافة وظيفة</button>`:`<div class="sug ed">${[...SUG[k],''].map(q=>`<button data-ns="${E(x.id)}" data-team="${k}" data-role="${q}">${q||'وظيفة أخرى'}</button>`).join('')}</div>`}</div>`}).join('')}</div></div>`).join('')||'<p class="empty">أضف عيادة من تبويب الملخص أولاً.</p>'}
+function opsList(){const c=$('oc').value,k=$('ok').value,s=$('os').value;
+  const R=ops.filter(o=>(c==='*'||o.clinic===c)&&(!k||o.cat===k)&&(s==='*'||(s?o.state===s:o.state!==OST[3]))).sort((a,b)=>(a.due||'9999')<(b.due||'9999')?-1:1);
+  $('ops-list').innerHTML=R.map(o=>{const n=left(o.due),done=o.state===OST[3];return `<li><div><b><bdi>${E(code(o.clinic))}</bdi> · ${E(o.title)}</b> ${o.prio==='عاجل'&&!done?'<span class="tag urgent">عاجل</span>':''}${!done&&n!==null&&n<0?' <span class="tag expired">متأخر</span>':''}<div class="small">${E(o.cat)}، ${E(o.state)}${o.due?'، الموعد '+show(o.due):''}${o.unit?'، '+E(o.unit):''}</div></div><button data-o="${E(o.id)}">${can?'تعديل':'عرض'}</button></li>`}).join('')||`<li class="empty" style="display:block">${ops.length?'لا توجد متابعات مطابقة.':'لا توجد متابعات بعد. أضف أول طلب صيانة أو توريد أو ملاحظة تفتيش.'}</li>`}
+function map(){const el=$('map'),W=el.parentElement.clientWidth-2;if(!can||W<100)return;
+  const Q=clinics.map(c=>({c,p:places.find(x=>x.id===c.id)})).filter(x=>x.p?.lat!=null).sort((a,b)=>b.p.lat-a.p.lat);
+  const no=clinics.filter(c=>!Q.some(q=>q.c===c));$('nomap').textContent=no.length?'بلا موقع مسجّل: '+no.map(nm).join('، '):'';
+  el.hidden=!Q.length;if(!Q.length)return;
+  const cos=Math.cos(31.4*Math.PI/180),xs=Q.map(q=>q.p.lon*cos),ys=Q.map(q=>q.p.lat),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  const lab=W<560?178:400,H=Math.max(300,Q.length*48+30),pw=W-lab-40,k=Math.min(pw/(x1-x0||.01),(H-60)/(y1-y0||.01)),ox=20+(pw-(x1-x0)*k)/2,oy=30+((H-60)-(y1-y0)*k)/2,col={valid:'#00a5b3',expired:'#d40e3e'};
+  const km=k/111.32,bar=[10,5,2,1,.5].find(b=>b*km<pw*.6)||.5;
+  el.innerHTML=`<svg height="${H}" viewBox="0 0 ${W} ${H}" direction="ltr" role="img" aria-label="مواقع العيادات">${Q.map((q,i)=>{const x=ox+(q.p.lon*cos-x0)*k,y=oy+(y1-q.p.lat)*k,ly=(i+.5)*(H-20)/Q.length+4,lx=W-lab;
+    return `<g data-c="${E(q.c.id)}"><path d="M${x} ${y}L${lx-14} ${ly}H${lx-4}" fill="none" stroke="var(--mute)"/><circle cx="${x}" cy="${y}" r="8" fill="${col[CCL[q.c.status]]||'var(--mute)'}" stroke="var(--panel)" stroke-width="2"/><rect x="${lx-4}" y="${ly-20}" width="110" height="40" fill="transparent"/><text x="${lx}" y="${ly+5}" font-weight="700">${E(nm(q.c))}</text>${W<560?'':`<text x="${W-14}" y="${ly+5}" text-anchor="end">${E(q.p.area)}</text>`}</g><a href="https://www.google.com/maps/search/?api=1&amp;query=${+q.p.lat},${+q.p.lon}" target="_blank" rel="noopener"><rect x="${lx+108}" y="${ly-20}" width="64" height="40" fill="transparent"/><text x="${lx+112}" y="${ly+5}">الخريطة</text></a>`}).join('')}<path d="M20 ${H-12}h${bar*km}" stroke="var(--ink)" stroke-width="3"/><text x="20" y="${H-18}">${bar} km</text></svg>`}
+const mapSize=new ResizeObserver(map);mapSize.observe($('map').parentElement);
+const TABS=['overview','staff','licenses','logistics'];
+function tab(t){if(!TABS.includes(t))t=TABS[0];document.querySelectorAll('[data-t]').forEach(x=>x.hidden=x.dataset.t!==t);document.querySelectorAll('nav a').forEach(a=>a.hash==='#'+t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',()=>scrollTo(0,0));
+const go=t=>{if(location.hash!=='#'+t)location.hash=t;tab(t)};
+addEventListener('hashchange',()=>tab(location.hash.slice(1)));tab(location.hash.slice(1));
+
+const F={T:['clinic','team','role','need','have','names','note'],O:['title','clinic','cat','prio','state','due','unit','note'],L:['clinic','type','ref','issuer','issue','expiry','stage','next','note'],C:['name','code','status','note','area','coords'],S:['urgent','soon']};
+function openD(k,id,v){const src={L:lics,C:clinics,T:staff,O:ops}[k],o=k==='S'?cfg:id?src.find(x=>x.id===id):null;if(id&&!o)return;
+  editing={k,id:id||null};const pl=k==='C'?places.find(x=>x.id===id):null;
+  if('LTO'.includes(k))$(k.toLowerCase()+'-clinic').innerHTML=(k==='O'?'<option value="">عام (كل العيادات)</option>':'')+clinics.map(c=>`<option value="${E(c.id)}">${E(nm(c))}</option>`).join('');
+  F[k].forEach(f=>$(k.toLowerCase()+'-'+f).value=v?.[f]??o?.[f]??(f==='names'?(id?names(id).join('\n'):''):null)??(pl&&(f==='area'||f==='name')?pl[f]:pl&&f==='coords'&&pl.lat!=null?pl.lat+', '+pl.lon:null)??(f==='stage'?STAGES[0]:f==='status'?CST[0]:f==='clinic'?(k==='O'?'':clinics[0]?.id||''):f==='team'?'health':f==='need'?1:f==='have'?0:f==='cat'?CATS[0]:f==='prio'?'عادي':f==='state'?OST[0]:''));
+  $('e'+k).textContent='';
+  if(k!=='S'){$('x'+k).hidden=!id;$('t'+k).textContent=(id?'تعديل ':'إضافة ')+{L:'ترخيص',C:'عيادة',T:'وظيفة',O:'متابعة'}[k]}
+  if(k==='L'||k==='O')$(k==='L'?'hist':'histO').innerHTML=(o?.history||[]).slice(-5).reverse().map(h=>`${show(h.at)}: ${E(h.what)}`).join('<br>');
+  if(k==='L'){$('scanbox').hidden=!id||!can;$('up').disabled=!assets;pics()}
+  document.querySelectorAll('#f'+k+' :is(input,select,textarea):not(#up)').forEach(x=>x.disabled=!can);
+  if(!can&&k!=='S')$('t'+k).textContent={L:'ترخيص',C:'عيادة',T:'وظيفة',O:'متابعة'}[k];
+  $('d'+k).showModal()}
+const blob=x=>window.localBlob?window.localBlob(x.asset):'/_blob/'+encodeURIComponent(x.asset);
+function pics(){if(editing?.k!=='L'||!editing.id)return;
+  $('scans').innerHTML=scans.filter(x=>x.license===editing.id).map(x=>`<div><a href="${blob(x)}" target="_blank" rel="noopener">${x.type==='application/pdf'?'ملف PDF':`<img src="${blob(x)}" alt="صورة الترخيص">`}</a><button type="button" class="del" data-rm="${E(x.id)}" style="color:var(--red)">حذف</button></div>`).join('')||'<p class="small">لا توجد صور بعد.</p>'}
+function viewer(id){const l=lics.find(x=>x.id===id);if(!l||!can)return;$('tV').textContent=code(l.clinic)+' · '+l.type;
+  $('pics').innerHTML=scans.filter(x=>x.license===id).map(x=>x.type==='application/pdf'?`<a href="${blob(x)}" target="_blank" rel="noopener">فتح ملف PDF</a>`:`<img src="${blob(x)}" alt="صورة الترخيص">`).join('');$('dV').showModal()}
+async function shrink(f){if(!f.type.startsWith('image/'))return f;try{const b=await createImageBitmap(f),k=Math.min(1,2200/Math.max(b.width,b.height));if(k===1&&f.size<9e5)return f;
+  const c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(x=>r(x&&x.size<f.size?x:f),'image/jpeg',.86))}catch(e){return f}}
+const vals=k=>Object.fromEntries(F[k].map(f=>[f,$(k.toLowerCase()+'-'+f).value.trim()]));
+const close=()=>{if(editing)$('d'+editing.k).close();editing=null};
+const strip=({id,...o})=>JSON.parse(JSON.stringify(o));
+
+$('l-stage').innerHTML=STAGES.map(s=>`<option>${s}</option>`).join('');$('c-status').innerHTML=CST.map(s=>`<option>${s}</option>`).join('');
+$('o-cat').innerHTML=CATS.map(s=>`<option>${s}</option>`).join('');$('ok').innerHTML='<option value="">كل الأنواع</option>'+$('o-cat').innerHTML;
+$('o-state').innerHTML=OST.map(s=>`<option>${s}</option>`).join('');$('os').innerHTML='<option value="">غير المكتملة</option><option value="*">كل الحالات</option>'+$('o-state').innerHTML;
+document.querySelectorAll('dialog').forEach(d=>{d.addEventListener('close',()=>{if(!d.open&&editing&&d.id==='d'+editing.k)editing=null});d.querySelector('[data-x]').onclick=()=>d.close()});
+$('fL').onsubmit=async e=>{e.preventDefault();if(!editing)return;const v=vals('L'),er=$('eL');
+  if(!v.clinic)return er.textContent='أضف عيادة أولاً.';if(!v.type)return er.textContent='اكتب نوع الترخيص.';
+  if(v.issue&&v.expiry&&v.expiry<v.issue)return er.textContent='تاريخ الانتهاء يسبق تاريخ الإصدار.';
+  const id=editing.id||crypto.randomUUID(),o=lics.find(l=>l.id===id),h=[...(o?.history||[])],at=iso(new Date());
+  const f=s=>s?s.split('-').reverse().join('/'):'فارغ';
+  if(!o)h.push({at,what:'أُضيف الترخيص'});else{if((o.expiry||'')!==v.expiry)h.push({at,what:`تاريخ الانتهاء من ${f(o.expiry)} إلى ${f(v.expiry)}`});if((o.stage||STAGES[0])!==v.stage)h.push({at,what:'إجراء التجديد: '+v.stage})}
+  $('sL').disabled=true;if(await save(()=>db.doc('licenses/'+id).set({...v,history:h.slice(-30)}),o?'حُفظ الترخيص':'حُفظ الترخيص. يمكنك الآن إضافة صورته.')){close();if(!o&&assets&&lics.some(l=>l.id===id))setTimeout(()=>openD('L',id),0)}$('sL').disabled=false};
+$('fC').onsubmit=async e=>{e.preventDefault();if(!editing)return;const v=vals('C'),id=editing.id||crypto.randomUUID(),o=clinics.find(c=>c.id===id);
+  if(!v.code)return $('eC').textContent='اكتب رمز العيادة.';if(clinics.some(c=>c.id!==id&&c.code.toLowerCase()===v.code.toLowerCase()))return $('eC').textContent='هذا الرمز مسجّل من قبل.';
+  const {name,area,coords,...c}=v,m=/^(-?\d{1,2}\.\d+)\s*[,،\s]\s*(-?\d{1,3}\.\d+)$/.exec(coords);
+  if(coords&&(!m||Math.abs(m[1])>90||Math.abs(m[2])>180))return $('eC').textContent='اكتب الإحداثيات بهذا الشكل: 31.0000, 34.0000';
+  const old=places.find(x=>x.id===id),np={name,area,lat:m?+m[1]:null,lon:m?+m[2]:null},ch=np.name!==(old?.name||'')||np.area!==(old?.area||'')||np.lat!==(old?.lat??null)||np.lon!==(old?.lon??null);
+  if(await save(async()=>{await db.doc('clinics/'+id).set({...c,order:o?.order??clinics.reduce((n,x)=>Math.max(n,x.order||0),0)+1});if(ch)await db.doc('places/'+id).set(np)},'حُفظت بيانات العيادة'))close()};
+$('up').onchange=async e=>{const id=editing?.id,fs=[...e.target.files];if(!id||!assets||!fs.length)return;e.target.disabled=true;let n=0;
+  for(const f of fs){toast('جارٍ رفع '+(n+1)+' من '+fs.length+'…');try{const u=await assets.upload(await shrink(f));await db.doc('scans/'+crypto.randomUUID()).set({license:id,asset:u.id,type:u.contentType,at:iso(new Date())});n++}catch(x){toast('لم يكتمل رفع «'+f.name+'». استخدم JPG أو PNG أو PDF وتأكد من الاتصال.');break}}
+  e.target.value='';e.target.disabled=false;if(n===fs.length)toast('أُضيفت الصور.')};
+$('scans').onclick=async e=>{const b=e.target.closest('[data-rm]');if(!b)return;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='تأكيد الحذف النهائي';return}
+  const x=scans.find(y=>y.id===b.dataset.rm);if(!x||!assets)return;b.disabled=true;await save(async()=>{await assets.delete(x.asset);await db.doc('scans/'+x.id).delete()},'حُذفت الصورة نهائياً')};
+$('fT').onsubmit=async e=>{e.preventDefault();if(!editing)return;const v=vals('T'),id=editing.id||crypto.randomUUID();
+  if(!v.clinic)return $('eT').textContent='أضف عيادة أولاً.';if(!v.role)return $('eT').textContent='اكتب الوظيفة.';
+  if(![v.need,v.have].every(x=>/^\d{1,3}$/.test(x)&&+x<=200))return $('eT').textContent='أدخل العددين كأرقام صحيحة من 0 إلى 200.';
+  const {names:nt,...w}=v,list=nt.split('\n').map(x=>x.trim()).filter(Boolean),oldN=id?names(id):[],ch=list.join('\n')!==oldN.join('\n');
+  if(staff.some(s=>s.id!==id&&s.clinic===v.clinic&&s.team===v.team&&s.role===v.role))return $('eT').textContent='هذه الوظيفة مسجّلة في نفس الطاقم. عدّل عددها بدلاً من تكرارها.';
+  if(await save(async()=>{await db.doc('staff/'+id).set({...w,need:+v.need,have:+v.have,updated:iso(new Date())});if(ch)await (list.length?db.doc('crew/'+id).set({names:list}):db.doc('crew/'+id).delete())},'حُفظت الوظيفة'))close()};
+$('fO').onsubmit=async e=>{e.preventDefault();if(!editing)return;const v=vals('O'),id=editing.id||crypto.randomUUID(),o=ops.find(x=>x.id===id),at=iso(new Date()),h=[...(o?.history||[])];
+  if(!v.title)return $('eO').textContent='اكتب المطلوب متابعته.';
+  if(!o||o.state!==v.state)h.push({at,what:(o?'الحالة: ':'أُضيفت، الحالة: ')+v.state});
+  if(await save(()=>db.doc('ops/'+id).set({...v,history:h.slice(-30)}),'حُفظت المتابعة'))close()};
+for(const [k,c] of [['T','staff'],['O','ops']])$('x'+k).onclick=async()=>{const o=(k==='T'?staff:ops).find(x=>x.id===editing?.id);if(!o)return;const n=k==='T'?names(o.id):[];
+  if(await save(async()=>{await db.doc(c+'/'+o.id).delete();if(n.length)await db.doc('crew/'+o.id).delete()},'تم الحذف',()=>save(async()=>{await db.doc(c+'/'+o.id).set(strip(o));if(n.length)await db.doc('crew/'+o.id).set({names:[...n]})},'تمت الاستعادة')))close()};
+$('t-names').oninput=e=>{const n=e.target.value.split('\n').filter(x=>x.trim()).length;$('t-have').value=n;if(+$('t-need').value<n)$('t-need').value=n};
+$('fS').onsubmit=async e=>{e.preventDefault();const v=vals('S'),u=+v.urgent,s=+v.soon;
+  if(!(Number.isInteger(u)&&Number.isInteger(s)&&u>=1&&s>u&&s<=365))return $('eS').textContent='أدخل رقمين صحيحين حتى 365، ومهلة «قريب» أكبر من «عاجل».';
+  if(await save(()=>db.doc('settings/alerts').set({urgent:u,soon:s}),'حُفظت المهلة'))close()};
+$('xL').onclick=async()=>{const o=lics.find(l=>l.id===editing?.id);if(o&&scans.some(x=>x.license===o.id))return $('eL').textContent='احذف صور الترخيص أولاً.';if(o&&await save(()=>db.doc('licenses/'+o.id).delete(),'حُذف الترخيص',()=>save(()=>db.doc('licenses/'+o.id).set(strip(o)),'أُعيد الترخيص')))close()};
+$('xC').onclick=async()=>{const o=clinics.find(c=>c.id===editing?.id);if(!o)return;if([...lics,...staff,...ops].some(l=>l.clinic===o.id))return $('eC').textContent='لهذه العيادة تراخيص أو طواقم أو متابعات مسجّلة. احذفها أولاً.';
+  const pl=places.find(x=>x.id===o.id);if(await save(async()=>{await db.doc('clinics/'+o.id).delete();if(pl)await db.doc('places/'+o.id).delete()},'حُذفت العيادة',()=>save(async()=>{await db.doc('clinics/'+o.id).set(strip(o));if(pl)await db.doc('places/'+o.id).set(strip(pl))},'أُعيدت العيادة')))close()};
+$('undo').onclick=()=>{$('toast').hidden=true;undoFn?.()};
+const act=e=>{const b=e.target.closest('button');const g=e.target.closest('g[data-c]');if(g)return openD('C',g.dataset.c);if(!b)return;const d=b.dataset,h=e.currentTarget;if(h.tagName==='DIALOG'&&'x' in d===false&&Object.keys(d).length)h.close();if(d.k)sheet(d.k);else if(d.no)openD('O',null,{clinic:d.no});else if(d.l&&!d.v)openD('L',d.l);else if(d.c)openD('C',d.c);else if(d.new)openD('L',null,{clinic:d.new});else if(d.v)viewer(d.v);else if(d.s)openD('T',d.s);else if(d.ns)openD('T',null,{clinic:d.ns,team:d.team,role:d.role||''});else if(d.o)openD('O',d.o);else if(d.go){$('tc').value=d.go;$('tm').value='';crew();go('staff');scrollTo(0,0)}};
+for(const x of [document.querySelector('main'),$('dN'),$('dK')])x.addEventListener('click',act);
+$('bell').onclick=$('more').onclick=bell;
+$('addL').onclick=()=>openD('L');$('addT').onclick=()=>openD('T',null,{clinic:$('tc').value==='*'?clinics[0]?.id||'':$('tc').value,team:$('tm').value||'health'});$('addO').onclick=()=>openD('O',null,{clinic:$('oc').value==='*'?'':$('oc').value});$('tc').onchange=$('tm').onchange=crew;$('oc').onchange=$('ok').onchange=$('os').onchange=opsList;$('addC').onclick=()=>openD('C');$('set').onclick=()=>{$('dN').close();openD('S')};
+$('nums').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('q').value='';$('fc').value='';$('fs').value=b.dataset.f;table();go('licenses');$('list').scrollIntoView({block:'center'})};
+$('q').oninput=$('fc').onchange=$('fs').onchange=table;
+
+async function file(name,data){if(!dl)return toast('التنزيل غير متاح في هذا العرض.');try{await dl.save({filename:name,data});return true}catch(e){toast('لم يكتمل التنزيل.')}}
+const csv=(name,head,rows)=>{if(!rows.length)return toast('لا توجد بيانات لتنزيلها.');
+  const q=x=>{if(typeof x==='number')return x;x=String(x??'');if(/^[=+\-@\t\r]/.test(x))x="'"+x;return '"'+x.replace(/"/g,'""')+'"'};
+  file(name+'-'+iso(new Date())+'.csv','\ufeff'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n'))};
+const exportData=full=>{if(!ready())return toast('انتظر حتى يكتمل تحميل البيانات.');const docs={'settings/alerts':cfg},put=(n,A)=>A.forEach(x=>docs[n+'/'+x.id]=strip(x));
+  put('clinics',clinics);put('licenses',lics);put('staff',staff);put('ops',ops);if(full){put('places',places);put('crew',people)}
+  file('clinic-data-'+(full?'full':'codes')+'-'+iso(new Date())+'.json',JSON.stringify({app:'clinic-follow-up',v:1,at:new Date().toISOString(),docs}))};
+$('data').onclick=()=>$('dD').showModal();$('xFull').onclick=()=>exportData(true);$('xCodes').onclick=()=>exportData(false);window.appToast=toast;
+$('csv').onclick=()=>csv('clinic-licenses',['العيادة','النوع','الرقم','الجهة','الإصدار','الانتهاء','الأيام المتبقية','الحالة','إجراء التجديد','المتابعة القادمة','ملاحظات'],lics.map(l=>[codeOnly(l.clinic),l.type,l.ref,l.issuer,l.issue,l.expiry,left(l.expiry)??'',LBL[level(l)],l.stage,l.next,l.note]));
+$('csvT').onclick=()=>csv('clinic-staffing',['العيادة','الطاقم','الوظيفة','المطلوب','الموجود','النقص','ملاحظات','آخر تحديث'],staff.map(x=>[codeOnly(x.clinic),TEAM[x.team],x.role,x.need,x.have,Math.max(0,x.need-x.have),x.note,x.updated]));
+$('csvO').onclick=()=>csv('clinic-follow-up',['العيادة','المطلوب','النوع','الأولوية','الحالة','الموعد','القسم المسؤول','ملاحظات'],ops.map(o=>[codeOnly(o.clinic),o.title,o.cat,o.prio,o.state,o.due,o.unit,o.note]));
+function calendar(){
+  const T=s=>String(s).replace(/\\/g,'\\\\').replace(/([;,])/g,'\\$1').replace(/\r?\n/g,'\\n'),enc=new TextEncoder();
+  const fold=s=>{let o='',n=0;for(const ch of s){const b=enc.encodeOnly(ch).length;if(n+b>73){o+='\r\n ';n=1}o+=ch;n+=b}return o};
+  const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,''),ev=[];
+  const add=(uid,d,t)=>{if(d<now0())return;const n=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1),c=x=>iso(x).replace(/-/g,'');
+    ev.push('BEGIN:VEVENT','UID:'+uid+'@clinic-licenses','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+c(d),'DTEND;VALUE=DATE:'+c(n),'SUMMARY:'+T(t),'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+T(t),'TRIGGER:PT9H','END:VALARM','END:VEVENT')};
+  for(const l of lics){const d=parse(l.expiry),n=codeOnly(l.clinic)+' - '+l.type;
+    if(d){const b=x=>new Date(d.getFullYear(),d.getMonth(),d.getDate()-x);for(const x of new Set([cfg.soon,cfg.urgent,7]))add(l.id+'-'+x,b(x),`${n}: باقي ${days(x)} على الانتهاء`);add(l.id+'-0',d,n+': ينتهي اليوم')}
+    const f=parse(l.next);if(f&&l.stage!==STAGES[4])add(l.id+'-f',f,'متابعة '+n)}
+  for(const o of ops){const d=parse(o.due);if(d&&o.state!==OST[3])add(o.id+'-o',d,codeOnly(o.clinic)+' - '+o.title)}
+  return ev.length?['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Clinic licenses//AR','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR',''].map(fold).join('\r\n'):''}
+$('ics').onclick=async()=>{const c=calendar();if(!c)return toast('لا توجد مواعيد قادمة بعد. أضف تاريخ انتهاء ترخيص أو موعد متابعة.');if(await file('license-reminders.ics',c))toast('افتح الملف على الجوال وأضف المواعيد إلى التقويم.')};
+
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>({d:editing&&{...editing,v:vals(editing.k)},q:$('q').value,s:$('fs').value}));
+document.body.classList.add('ro');
+const start=d=>{if(d?.d)pend=d.d;if(d?.q)$('q').value=d.q;if(d?.s)$('fs').value=d.s;if(ready())draw()};
+hot?.ready?hot.ready(start):start(hot?.data);
+draw();
+let day=iso(new Date());setInterval(()=>{const n=iso(new Date());if(n!==day){day=n;draw()}},60000);
+(async()=>{
+  const fail=m=>{if(!(ready())){$('state').hidden=false;$('state').textContent=m}};
+  const timer=setTimeout(()=>fail('التحميل يستغرق وقتاً أطول من المعتاد. تأكد من الاتصال بالإنترنت.'),10000);
+  if(!window.claude?.use)return fail('افتح الصفحة من حسابك في Claude لعرض البيانات وحفظها.');
+  claude.use('downloads').then(x=>dl=x).catch(()=>{});
+  const user=await claude.use('user').catch(()=>null);can=(await user?.canEdit())??false;document.body.classList.toggle('ro',!can);
+  if(can)claude.use('assets').then(a=>{assets=a;$('up').disabled=!a}).catch(()=>{});
+  db=await claude.use('db').catch(()=>null);
+  
+  const bad=()=>fail('تعذّر تحميل البيانات. أعد فتح الصفحة.'),rows=s=>s.docs.map(d=>({...d.data(),id:d.id}));
+  const ok=()=>{if(ready())clearTimeout(timer);draw()};
+  db.collection('clinics').onSnapshot(s=>{clinics=rows(s).map(c=>({...c,status:OLD[c.status]||c.status})).sort((a,b)=>(a.order||0)-(b.order||0));got.c=1;ok()},bad);
+  db.collection('licenses').onSnapshot(s=>{lics=rows(s);got.l=1;ok()},bad);
+  if(can)db.collection('scans').onSnapshot(s=>{scans=rows(s).sort((a,b)=>(a.at||'')<(b.at||'')?-1:1);table();pics()},()=>{});
+  if(can)db.collection('crew').onSnapshot(s=>{people=rows(s).map(x=>({...x,names:Array.isArray(x.names)?x.names:[]}));crew()},()=>{});
+  if(can)db.collection('places').onSnapshot(s=>{places=rows(s);draw()},()=>{});
+  db.collection('staff').onSnapshot(s=>{staff=rows(s).map(x=>({...x,need:+x.need||0,have:+x.have||0})).sort((a,b)=>String(a.role).localeCompare(b.role,'ar'));got.t=1;ok()},bad);
+  db.collection('ops').onSnapshot(s=>{ops=rows(s);got.o=1;ok()},bad);
+  db.doc('settings/alerts').onSnapshot(s=>{if(s.exists){const d=s.data();cfg={urgent:+d.urgent||30,soon:+d.soon||90}}draw()},()=>{});
+})();
+}
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// Runs the page without a server: everything is kept in this device's IndexedDB.
+// Connects the page to its private database and keeps a copy on this device for offline reading.
 (() => {
   const open = new Promise((ok, no) => {
     const q = indexedDB.open('clinic-follow-up', 1);
@@ -8,17 +8,25 @@
   const run = async (store, fn) => { const d = await open; return new Promise((ok, no) => { const t = d.transaction(store, 'readwrite'); fn(t.objectStore(store)); t.oncomplete = ok; t.onerror = t.onabort = () => no(t.error); }); };
   const all = async store => { const d = await open; return new Promise((ok, no) => { const m = new Map(), q = d.transaction(store).objectStore(store).openCursor(); q.onsuccess = () => { const c = q.result; if (!c) return ok(m); m.set(c.key, c.value); c.continue(); }; q.onerror = () => no(q.error); }); };
 
-  const docs = new Map(), urls = new Map(), subs = new Set();
-  const loaded = (async () => { for (const [k, v] of await all('docs')) docs.set(k, v); for (const [k, v] of await all('blobs')) urls.set(k, URL.createObjectURL(v)); })();
+  // The key below is Supabase's public key: it opens nothing by itself. The database returns rows only to a signed-in account listed in clinic_members.
+  const URL_ = 'https://gmzdlnapsgxidxotdazp.supabase.co', KEY_ = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdtemRsbmFwc2d4aWR4b3RkYXpwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzMTE5NjQsImV4cCI6MjEwOTg4Nzk2NH0.CSg-c-mKWB13NF5R_aqVmHt-WSvFoEQJiZ3evtn6M2I';
+  const sb = window.supabase.createClient(URL_, KEY_, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const docs = new Map(), subs = new Set(); let go, loaded = new Promise(r => go = r), user = null, live = null, busy = null;
   const fire = () => subs.forEach(f => f());
   const col = n => { const P = n + '/'; return { docs: [...docs].filter(([k]) => k.startsWith(P)).map(([k, v]) => ({ id: k.slice(P.length), data: () => v })) }; };
-  const watch = (read, next, err) => { const f = () => next(read()); loaded.then(() => { subs.add(f); f(); }, e => err && err(e)); return () => subs.delete(f); };
+  const watch = (read, next) => { const f = () => next(read()); loaded.then(() => { subs.add(f); f(); }); return () => subs.delete(f); };
+  const cache = () => run('docs', s => { s.clear(); for (const [k, v] of docs) s.put(v, k); }).catch(() => {});
+  const sync = () => busy ||= (async () => {
+    try { const { data, error } = await sb.from('clinic_records').select('path,data').limit(5000); if (error) throw error;
+      docs.clear(); for (const r of data) docs.set(r.path, r.data); await cache(); go(); fire(); return true;
+    } catch (e) { return false; } finally { busy = null; }
+  })();
   const db = {
-    collection: n => ({ onSnapshot: (f, e) => watch(() => col(n), f, e) }),
+    collection: n => ({ onSnapshot: f => watch(() => col(n), f) }),
     doc: p => ({
-      set: async v => { v = JSON.parse(JSON.stringify(v)); await run('docs', s => s.put(v, p)); docs.set(p, v); fire(); },
-      delete: async () => { await run('docs', s => s.delete(p)); docs.delete(p); fire(); },
-      onSnapshot: (f, e) => watch(() => ({ exists: docs.has(p), data: () => docs.get(p) }), f, e)
+      set: async v => { v = JSON.parse(JSON.stringify(v)); const { error } = await sb.from('clinic_records').upsert({ path: p, data: v, updated_at: new Date().toISOString() }); if (error) throw error; docs.set(p, v); run('docs', s => s.put(v, p)).catch(() => {}); fire(); },
+      delete: async () => { const { error } = await sb.from('clinic_records').delete().eq('path', p); if (error) throw error; docs.delete(p); run('docs', s => s.delete(p)).catch(() => {}); fire(); },
+      onSnapshot: f => watch(() => ({ exists: docs.has(p), data: () => docs.get(p) }), f)
     })
   };
   const TYPES = { json: 'application/json', csv: 'text/csv', ics: 'text/calendar' };
@@ -28,12 +36,7 @@
     if (phone && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f] }); return { status: 'saved' }; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = filename; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); return { status: 'saved' };
   } };
-  const assets = {
-    upload: async b => { const id = crypto.randomUUID(); await run('blobs', s => s.put(b, id)); urls.set(id, URL.createObjectURL(b)); return { id, contentType: b.type }; },
-    delete: async id => { await run('blobs', s => s.delete(id)); urls.delete(id); return { deleted: true }; }
-  };
-  window.localBlob = id => urls.get(id) || '';
-  const caps = { db, downloads, assets, user: { canEdit: async () => true } };
+  const caps = { db, downloads, user: { canEdit: async () => true } };
   window.claude = { use: async n => caps[n] || null };
 
   // ---- notifications: only counts are shown, never a clinic's name
@@ -60,30 +63,44 @@
   };
   addEventListener('DOMContentLoaded', () => {
     const $ = i => document.getElementById(i), say = m => window.appToast?.(m); let ready = null;
-    const pick = () => $('imp').click();
-    $('impB').onclick = $('startI').onclick = pick;
-    const put = async e => {
-      const keep = [...docs.keys()].filter(k => k.startsWith('scans/')), next = new Set(e.map(x => x[0]));
-      await run('docs', s => { for (const k of docs.keys()) if (!next.has(k) && !keep.includes(k)) s.delete(k); for (const [k, v] of e) s.put(v, k); });
-      for (const k of [...docs.keys()]) if (!next.has(k) && !keep.includes(k)) docs.delete(k); for (const [k, v] of e) docs.set(k, v);
-      fire(); $('dD').close(); $('sure').hidden = true; ready = null; say('اكتمل استيراد البيانات.'); navigator.storage?.persist?.();
+    // ---- sign-in
+    const note1 = (m, bad) => { $('lgM').textContent = m; $('lgM').className = bad ? 'err' : 'small'; };
+    const show = on => { $('login').hidden = !on; document.body.style.overflow = on ? 'hidden' : ''; };
+    const net = e => /fetch|network|load failed/i.test(e?.message || '') ? 'تعذّر الاتصال. تأكد من الإنترنت.' : null;
+    const enter = async s => {
+      if (user === s.user.id) return; user = s.user.id;
+      const { data, error } = await sb.rpc('clinic_access');
+      if (!error && !data) { user = null; await run('docs', x => x.clear()).catch(() => {}); await sb.auth.signOut({ scope: 'local' }); show(true); return note1('هذا الحساب غير مصرّح له بفتح الموقع.', true); }
+      show(false); $('who').textContent = s.user.email; try { localStorage.setItem('clinic-in', '1'); } catch (e) {}
+      if (!docs.size) { for (const [k, v] of await all('docs').catch(() => new Map())) docs.set(k, v); if (docs.size) { go(); fire(); } }
+      if (!await sync()) say('تعذّر تحديث البيانات. المعروض آخر نسخة محفوظة على هذا الجهاز.');
+      live ||= sb.channel('clinic-live').on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records' }, () => { clearTimeout(live.t); live.t = setTimeout(sync, 500); }).subscribe();
     };
-    $('imp').onchange = async ev => {
-      const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
-      take(await f.text().catch(() => ''), 'الملف غير صالح. اختر ملف JSON الذي نزّلته من اللوحة أو من هذا التطبيق.');
-    };
-    const take = async (text, bad) => {
-      let e; try { e = parse(text.trim().replace(/^\uFEFF/, '')); } catch (x) { say(bad); return false; }
-      try { await loaded; if (![...docs.keys()].some(k => k.startsWith('clinics/'))) return await put(e); ready = e; $('sure').hidden = false; if (!$('dD').open) $('dD').showModal(); $('sure').scrollIntoView(); return true; } catch (x) { say('لم يكتمل الاستيراد. أعد المحاولة.'); return false; }
-    };
-    const box = () => { if (!$('dD').open) $('dD').showModal(); $('pasBox').hidden = false; $('pasT').value = ''; $('pasT').focus(); };
-    $('pasB').onclick = $('startP').onclick = async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (x) {} if (!t.includes('clinic-follow-up')) { box(); return say('لم أجد البيانات المنسوخة. انسخها من اللوحة ثم الصقها في المربع.'); } take(t, 'البيانات المنسوخة غير مكتملة. انسخها من اللوحة مرة أخرى.'); };
-    $('pasO').onclick = async () => { if (await take($('pasT').value, 'النص غير مكتمل. انسخ البيانات من اللوحة مرة أخرى.') !== false) { $('pasT').value = ''; $('pasBox').hidden = true; } };
-    $('sureB').onclick = () => ready && put(ready).catch(() => say('لم يكتمل الاستيراد. أعد المحاولة.'));
-    watch(() => col('clinics').docs.length, n => $('start').hidden = n > 0);
+    sb.auth.onAuthStateChange((ev, s) => setTimeout(() => { if (s) enter(s).catch(() => {}); else if (ev === 'SIGNED_OUT') { user = null; show(true); } }, 0));
+    sb.auth.getSession().then(async ({ data }) => {
+      if (data.session) return;
+      let was = false; try { was = !!localStorage.getItem('clinic-in'); } catch (e) {}
+      if (!navigator.onLine && was) { for (const [k, v] of await all('docs').catch(() => new Map())) docs.set(k, v); if (docs.size) { go(); fire(); return say('أنت بدون إنترنت. المعروض آخر نسخة محفوظة، والتعديل غير متاح.'); } }
+      show(true);
+    });
+    $('lgF').onsubmit = async e => { e.preventDefault(); const email = $('lg-email').value.trim(), password = $('lg-pass').value; if (!email || !password) return note1('اكتب البريد وكلمة المرور، أو اطلب رابط الدخول.', true);
+      note1('جارٍ الدخول…'); const { error } = await sb.auth.signInWithPassword({ email, password }); $('lg-pass').value = ''; note1(error ? net(error) || 'البريد أو كلمة المرور غير صحيحة. إذا لم تنشئ كلمة مرور بعد، اطلب رابط الدخول.' : '', !!error); };
+    $('lgL').onclick = async () => { const email = $('lg-email').value.trim(); if (!email) return note1('اكتب بريدك أولاً.', true); $('lgL').disabled = true; note1('جارٍ الإرسال…');
+      const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); $('lgL').disabled = false;
+      note1(error ? net(error) || (/rate|seconds/i.test(error.message) ? 'أُرسل رابط قبل قليل. انتظر دقيقة ثم حاول مرة أخرى.' : 'لم يُرسل الرابط. تأكد من البريد.') : 'أُرسل الرابط إلى بريدك. افتحه من هذا الجهاز.', !!error); };
+    $('pwB').onclick = async () => { const p = $('pw-new').value; if (p.length < 10) return say('اختر كلمة مرور من 10 أحرف على الأقل.'); const { error } = await sb.auth.updateUser({ password: p }); $('pw-new').value = ''; say(error ? 'لم تُحفظ كلمة المرور. اخرج وادخل من جديد برابط البريد ثم أعد المحاولة.' : 'حُفظت كلمة المرور. استخدمها للدخول من التطبيق.'); };
+    $('outB').onclick = async () => { await run('docs', s => s.clear()).catch(() => {}); try { localStorage.removeItem('clinic-in'); } catch (e) {} await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && user) sync(); });
+    // ---- restore from a backup file
+    $('impB').onclick = () => $('imp').click();
+    $('imp').onchange = async ev => { const f = ev.target.files[0]; ev.target.value = ''; if (!f) return; try { ready = parse((await f.text()).trim()); } catch (x) { return say('الملف غير صالح. اختر ملف نسخة احتياطية من هذا الموقع.'); } $('sure').hidden = false; $('sure').scrollIntoView(); };
+    $('sureB').onclick = async () => { if (!ready) return; const keep = new Set(ready.map(x => x[0])), gone = [...docs.keys()].filter(k => !keep.has(k));
+      const a = await sb.from('clinic_records').upsert(ready.map(([path, data]) => ({ path, data }))); if (a.error) return say('لم تكتمل الاستعادة. أعد المحاولة.');
+      if (gone.length) { const d = await sb.from('clinic_records').delete().in('path', gone); if (d.error) return say('لم تكتمل الاستعادة. أعد المحاولة.'); }
+      ready = null; $('sure').hidden = true; $('dD').close(); await sync(); say('اكتملت استعادة البيانات.'); };
 
     const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    $('inst').hidden = !!alone; if (ios) $('instT').textContent = 'افتح الصفحة في Safari، ثم «مشاركة» ← «إضافة إلى الشاشة الرئيسية». بعدها افتح التطبيق من أيقونته واستورد البيانات من داخله.';
+    $('inst').hidden = !!alone; if (ios) $('instT').textContent = 'افتح الصفحة في Safari، ثم «مشاركة» ← «إضافة إلى الشاشة الرئيسية». بعدها افتح التطبيق من أيقونته وادخل ببريدك وكلمة المرور.';
     let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('instB').hidden = false; });
     $('instB').onclick = async () => { await ask?.prompt(); $('instB').hidden = true; }; addEventListener('appinstalled', () => $('inst').hidden = true);
 

@@ -70,9 +70,15 @@
     };
     $('imp').onchange = async ev => {
       const f = ev.target.files[0]; ev.target.value = ''; if (!f) return;
-      let e; try { e = parse(await f.text()); } catch (x) { return say('الملف غير صالح. اختر ملف JSON الذي نزّلته من اللوحة أو من هذا التطبيق.'); }
-      try { await loaded; if (![...docs.keys()].some(k => k.startsWith('clinics/'))) return await put(e); ready = e; $('sure').hidden = false; if (!$('dD').open) $('dD').showModal(); } catch (x) { say('لم يكتمل الاستيراد. أعد المحاولة.'); }
+      take(await f.text().catch(() => ''), 'الملف غير صالح. اختر ملف JSON الذي نزّلته من اللوحة أو من هذا التطبيق.');
     };
+    const take = async (text, bad) => {
+      let e; try { e = parse(text.trim().replace(/^\uFEFF/, '')); } catch (x) { say(bad); return false; }
+      try { await loaded; if (![...docs.keys()].some(k => k.startsWith('clinics/'))) return await put(e); ready = e; $('sure').hidden = false; if (!$('dD').open) $('dD').showModal(); $('sure').scrollIntoView(); return true; } catch (x) { say('لم يكتمل الاستيراد. أعد المحاولة.'); return false; }
+    };
+    const box = () => { if (!$('dD').open) $('dD').showModal(); $('pasBox').hidden = false; $('pasT').value = ''; $('pasT').focus(); };
+    $('pasB').onclick = $('startP').onclick = async () => { let t = ''; try { t = await navigator.clipboard.readText(); } catch (x) {} if (!t.includes('clinic-follow-up')) { box(); return say('لم أجد البيانات المنسوخة. انسخها من اللوحة ثم الصقها في المربع.'); } take(t, 'البيانات المنسوخة غير مكتملة. انسخها من اللوحة مرة أخرى.'); };
+    $('pasO').onclick = async () => { if (await take($('pasT').value, 'النص غير مكتمل. انسخ البيانات من اللوحة مرة أخرى.') !== false) { $('pasT').value = ''; $('pasBox').hidden = true; } };
     $('sureB').onclick = () => ready && put(ready).catch(() => say('لم يكتمل الاستيراد. أعد المحاولة.'));
     watch(() => col('clinics').docs.length, n => $('start').hidden = n > 0);
 

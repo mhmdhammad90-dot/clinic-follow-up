@@ -66,13 +66,14 @@
     // ---- sign-in
     const note1 = (m, bad) => { $('lgM').textContent = m; $('lgM').className = bad ? 'err' : 'small'; };
     const show = on => { $('login').hidden = !on; document.body.style.overflow = on ? 'hidden' : ''; };
-    try { $('lg-email').value = localStorage.getItem('clinic-email') || ''; } catch (e) {}
+    try { $('lg-email').value = localStorage.getItem('clinic-name') || ''; } catch (e) {}
+    const nameOf = m => m && m.toLowerCase() === NAMES.mhammad ? 'MHammad' : m || '';
     const net = e => /fetch|network|load failed/i.test(e?.message || '') ? 'تعذّر الاتصال. تأكد من الإنترنت.' : null;
     const enter = async s => {
       if (user === s.user.id) return; user = s.user.id;
       const { data, error } = await sb.rpc('clinic_access');
       if (!error && !data) { user = null; await run('docs', x => x.clear()).catch(() => {}); await sb.auth.signOut({ scope: 'local' }); show(true); return note1('هذا الحساب غير مصرّح له بفتح الموقع.', true); }
-      show(false); $('who').textContent = s.user.email; try { localStorage.setItem('clinic-in', '1'); localStorage.setItem('clinic-email', s.user.email); } catch (e) {} navigator.storage?.persist?.();
+      show(false); $('who').textContent = nameOf(s.user.email); try { localStorage.setItem('clinic-in', '1'); localStorage.setItem('clinic-name', nameOf(s.user.email)); } catch (e) {} navigator.storage?.persist?.();
       if (!docs.size) { for (const [k, v] of await all('docs').catch(() => new Map())) docs.set(k, v); if (docs.size) { go(); fire(); } }
       if (!await sync()) say('تعذّر تحديث البيانات. المعروض آخر نسخة محفوظة على هذا الجهاز.');
       live ||= sb.channel('clinic-live').on('postgres_changes', { event: '*', schema: 'public', table: 'clinic_records' }, () => { clearTimeout(live.t); live.t = setTimeout(sync, 500); }).subscribe();
@@ -84,17 +85,18 @@
       if (!navigator.onLine && was) { for (const [k, v] of await all('docs').catch(() => new Map())) docs.set(k, v); if (docs.size) { go(); fire(); return say('أنت بدون إنترنت. المعروض آخر نسخة محفوظة، والتعديل غير متاح.'); } }
       show(true);
     });
-    $('lgF').onsubmit = async e => { e.preventDefault(); const email = $('lg-email').value.trim(), password = $('lg-pass').value; if (!email || !password) return note1('اكتب البريد وكلمة المرور.', true);
-      note1('جارٍ الدخول…'); const { error } = await sb.auth.signInWithPassword({ email, password }); $('lg-pass').value = ''; note1(error ? net(error) || 'البريد أو كلمة المرور غير صحيحة. إذا لم تنشئ كلمة مرور بعد، اطلب رابط الدخول.' : '', !!error); };
-    $('lgL').onclick = async () => { const email = $('lg-email').value.trim(); if (!email) return note1('اكتب بريدك أولاً.', true); $('lgL').disabled = true; note1('جارٍ الإرسال…');
+    // The name only chooses whose mailbox gets the link; opening that link is what signs in.
+    const NAMES = { mhammad: 'mhmd.hammad90' + '@' + 'gmail.com' };
+    $('lgF').onsubmit = async e => { e.preventDefault(); const name = $('lg-email').value.trim(); if (!name) return note1('اكتب اسم الدخول.', true);
+      const email = NAMES[name.toLowerCase()]; if (!email) return note1('اسم الدخول غير صحيح.', true);
+      $('lgL').disabled = true; note1('جارٍ الإرسال…');
       const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } }); $('lgL').disabled = false;
-      note1(error ? net(error) || (/rate|seconds/i.test(error.message) ? 'أُرسل رابط قبل قليل. انتظر دقيقة ثم حاول مرة أخرى.' : 'لم يُرسل الرابط. تأكد من البريد.') : 'أُرسل الرابط. افتح رسالة Gmail من هذا الجهاز واضغط الرابط.', !!error); if (!error) $('lgP').hidden = false; };
+      note1(error ? net(error) || (/rate|seconds/i.test(error.message) ? 'أُرسل رابط قبل قليل. افتح آخر رسالة، أو انتظر ثم حاول مرة أخرى.' : 'لم يُرسل الرابط. أعد المحاولة.') : 'أُرسل رابط التأكيد إلى Gmail. افتحه من هذا الجهاز.', !!error); if (!error) $('lgP').hidden = false; };
     $('lgP').style.display = ''; $('lgP').hidden = true;
     $('lgV').onclick = async () => { let h = '', ty = 'email'; try { let u = new URL($('lg-link').value.trim()); const q = u.searchParams.get('q') || u.searchParams.get('url'); if (/google\.com$/.test(u.hostname) && q) u = new URL(q); h = u.searchParams.get('token_hash') || u.searchParams.get('token') || ''; ty = u.searchParams.get('type') || 'email'; } catch (e) {} if (!h) return note1('الصق رابط الدخول كاملاً كما وصلك في الرسالة.', true);
       note1('جارٍ الدخول…'); const { error } = await sb.auth.verifyOtp({ token_hash: h, type: ty }); $('lg-link').value = ''; note1(error ? net(error) || 'الرابط منتهٍ أو استُخدم من قبل. اطلب رابطاً جديداً.' : '', !!error); };
     $('lgG').onclick = () => sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
     fetch(URL_ + '/auth/v1/settings', { headers: { apikey: KEY_ } }).then(r => r.json()).then(j => $('lgG').hidden = !j.external?.google).catch(() => {});
-    $('pwB').onclick = async () => { const p = $('pw-new').value; if (p.length < 10) return say('اختر كلمة مرور من 10 أحرف على الأقل.'); const { error } = await sb.auth.updateUser({ password: p }); $('pw-new').value = ''; say(error ? 'لم تُحفظ كلمة المرور. اخرج وادخل من جديد برابط البريد ثم أعد المحاولة.' : 'حُفظت كلمة المرور. استخدمها للدخول من التطبيق.'); };
     $('outB').onclick = async () => { await run('docs', s => s.clear()).catch(() => {}); try { localStorage.removeItem('clinic-in'); } catch (e) {} await sb.auth.signOut({ scope: 'local' }).catch(() => {}); location.reload(); };
     document.addEventListener('visibilitychange', () => { if (!document.hidden && user) sync(); });
     // ---- restore from a backup file
@@ -106,7 +108,7 @@
       ready = null; $('sure').hidden = true; $('dD').close(); await sync(); say('اكتملت استعادة البيانات.'); };
 
     const alone = matchMedia('(display-mode:standalone)').matches || navigator.standalone, ios = /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-    $('inst').hidden = !!alone; if (ios) $('instT').textContent = 'افتح الصفحة في Safari، ثم «مشاركة» ← «إضافة إلى الشاشة الرئيسية». بعدها افتح التطبيق من أيقونته واطلب رابط الدخول، ثم انسخه من Gmail والصقه في التطبيق.';
+    $('inst').hidden = !!alone; if (ios) $('instT').textContent = 'افتح الصفحة في Safari، ثم «مشاركة» ← «إضافة إلى الشاشة الرئيسية». بعدها افتح التطبيق من أيقونته واكتب اسم الدخول، ثم انسخ الرابط من Gmail والصقه في التطبيق.';
     let ask = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); ask = e; $('instB').hidden = false; });
     $('instB').onclick = async () => { await ask?.prompt(); $('instB').hidden = true; }; addEventListener('appinstalled', () => $('inst').hidden = true);
 
